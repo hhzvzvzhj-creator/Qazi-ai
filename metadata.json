@@ -1,0 +1,6 @@
+{
+  "name": "QAZI AI",
+  "description": "QAZI AI — Multilingual AI Assistant platform with real-time Gemini chat, AI voice, image and video studios, and 12 specialized productivity tools.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

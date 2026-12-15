@@ -1,0 +1,13 @@
+{
+  "appName": "KAZI AI",
+  "logoUrl": "",
+  "primaryColor": "#2563eb",
+  "darkBgColor": "#070b12",
+  "surfaceBgColor": "#0d131f",
+  "chatPlaceholder": "Type a message...",
+  "homeTitle": "Think faster in English, Urdu, and Arabic.",
+  "homeSubtitle": "Talk hands-free with Live Voice, type or send voice notes, share photos, write code, and remember every detail forever.",
+  "customTools": [],
+  "deletedToolIds": [],
+  "updatedAt": 1796982134122
+}

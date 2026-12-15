@@ -1,0 +1,14 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="qaziRing" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0F172A"/>
+  <path d="M256 122C181.993 122 122 181.993 122 256C122 330.007 181.993 390 256 390C287 390 315.5 379.5 338.2 361.8" stroke="url(#qaziRing)" stroke-width="40" stroke-linecap="round"/>
+  <path d="M256 122C330.007 122 390 181.993 390 256C390 283.4 381.8 308.8 367.7 330" stroke="#60A5FA" stroke-width="40" stroke-linecap="round"/>
+  <path d="M288 288L378 378" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="38" fill="#3B82F6"/>
+</svg>
