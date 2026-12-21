@@ -1536,12 +1536,6 @@ async function startServer() {
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
-    app.use((req, _res, next) => {
-      if (req.url === '/sw.js') {
-        req.url = '/dev-sw.js?dev-sw';
-      }
-      next();
-    });
     app.use(vite.middlewares);
   }
 

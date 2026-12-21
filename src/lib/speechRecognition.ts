@@ -250,7 +250,7 @@ export class SpeechMicSession {
           this.clearTimers();
           this.teardownRec();
           this.callbacks.onPermissionError(
-            'Microphone permission is required for voice input. Please allow mic access in Chrome.'
+            'Microphone permission was denied. Please allow microphone access in your browser or Android app Settings (Site settings / Permissions → Microphone) and try again.'
           );
           return;
         }

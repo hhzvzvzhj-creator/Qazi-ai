@@ -38,6 +38,7 @@ import { VoiceMessageBubble, formatVoiceTime } from './VoiceMessageBubble';
 import { StreamingTTSPlayer, extractReadySpeechChunk } from '../lib/streamingTTS';
 import { NativeSpeechController, extractNativeSpeechDelta } from '../lib/speechVoice';
 import { SpeechMicSession, type MicSpeechLang } from '../lib/speechRecognition';
+import { formatMediaPermissionError, requestCameraPermission } from '../lib/mediaPermissions';
 
 interface ChatWorkspaceProps {
   conversationId: string;
@@ -614,7 +615,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     cleanupAudioCapture();
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErrorMsg('Microphone capture is not supported in this browser/WebView.');
+      setErrorMsg(formatMediaPermissionError(null, 'microphone'));
       onSetLiveVoiceOn(false);
       return;
     }
@@ -629,8 +630,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           channelCount: 1,
         },
       });
-    } catch {
-      setErrorMsg('Microphone permission is required for Live Voice. Please allow microphone access.');
+    } catch (err) {
+      setErrorMsg(formatMediaPermissionError(err, 'microphone'));
       setLiveVoiceStatus('idle');
       onSetLiveVoiceOn(false);
       return;
@@ -1182,6 +1183,11 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     setErrorMsg(null);
     recordingCancelledRef.current = false;
 
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg(formatMediaPermissionError(null, 'microphone'));
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -1279,9 +1285,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       mediaRecorderRef.current = recorder;
       recorder.start(150);
       setRecording(true);
-    } catch {
+    } catch (err) {
       cleanupAudioCapture();
-      setErrorMsg('Microphone permission is required to listen to your voice.');
+      setErrorMsg(formatMediaPermissionError(err, 'microphone'));
     }
   };
 
@@ -2658,8 +2664,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => {
+                        onClick={async () => {
                           setPhotoMenuOpen(false);
+                          const perm = await requestCameraPermission();
+                          if (!perm.ok && !perm.shouldFallbackToPicker) {
+                            setErrorMsg(perm.error);
+                            return;
+                          }
                           cameraInputRef.current?.click();
                         }}
                         className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-emerald-600/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"

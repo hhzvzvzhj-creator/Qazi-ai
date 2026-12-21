@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { AppLanguage, VoiceOption } from '../types';
 import { apiUrl, wsUrl } from '../lib/apiBase';
+import { formatMediaPermissionError } from '../lib/mediaPermissions';
 
 interface VoiceStudioProps {
   voiceName: string;
@@ -150,9 +151,23 @@ export const VoiceStudio: React.FC<VoiceStudioProps> = ({
     setLiveStatus('connecting');
     setLiveTranscripts([]);
 
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setLiveError(formatMediaPermissionError(null, 'microphone'));
+      setLiveStatus('idle');
+      return;
+    }
+
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
+    } catch (err) {
+      setLiveError(formatMediaPermissionError(err, 'microphone'));
+      setLiveStatus('idle');
+      return;
+    }
+
+    try {
 
       const inputCtx = new AudioContext({ sampleRate: 16000 });
       const outputCtx = new AudioContext({ sampleRate: 24000 });
@@ -233,7 +248,7 @@ export const VoiceStudio: React.FC<VoiceStudioProps> = ({
         }
       };
     } catch (err) {
-      setLiveError(err instanceof Error ? err.message : 'Unable to access microphone.');
+      setLiveError(err instanceof Error ? err.message : 'Unable to start live voice session.');
       stopLiveSession();
     }
   };
@@ -270,6 +285,11 @@ export const VoiceStudio: React.FC<VoiceStudioProps> = ({
       return;
     }
 
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setLiveError(formatMediaPermissionError(null, 'microphone'));
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -285,8 +305,8 @@ export const VoiceStudio: React.FC<VoiceStudioProps> = ({
       sttRecorderRef.current = recorder;
       recorder.start();
       setSttRecording(true);
-    } catch {
-      setLiveError('Microphone permission is required to record audio.');
+    } catch (err) {
+      setLiveError(formatMediaPermissionError(err, 'microphone'));
     }
   };
 
