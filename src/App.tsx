@@ -11,6 +11,7 @@ import {
   Settings,
   Shield,
   MessageSquarePlus,
+  History,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import { VideoStudio } from './components/VideoStudio';
 import { ToolsHub } from './components/ToolsHub';
 import { SettingsView } from './components/SettingsView';
 import { AdminPanelModal } from './components/AdminPanelModal';
+import { ChatHistoryModal } from './components/ChatHistoryModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { QaziLogo } from './components/QaziLogo';
 import type { AppLanguage, ChatMessage, Conversation, NavSection, ThemeMode } from './types';
@@ -54,6 +56,8 @@ const QaziAppShell: React.FC = () => {
     conversations,
     updateUserPreferences,
     createConversationDoc,
+    deleteConversationDoc,
+    clearAllConversationsDoc,
     loadConversationMessages,
   } = useFirebase();
   const { appConfig, toolsState } = useAppConfig();
@@ -62,6 +66,7 @@ const QaziAppShell: React.FC = () => {
   const [selectedHubToolId, setSelectedHubToolId] = useState<string | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [liveVoiceOn, setLiveVoiceOn] = useState(false);
   const [voiceReplyOn, setVoiceReplyOn] = useState<boolean>(
@@ -175,6 +180,21 @@ const QaziAppShell: React.FC = () => {
     setActiveSection('chat');
   }, []);
 
+  const handleDeleteConversation = useCallback(
+    async (convId: string) => {
+      await deleteConversationDoc(convId);
+      if (convId === activeConversationId) {
+        handleNewChat();
+      }
+    },
+    [activeConversationId, deleteConversationDoc, handleNewChat]
+  );
+
+  const handleDeleteAllConversations = useCallback(async () => {
+    await clearAllConversationsDoc();
+    handleNewChat();
+  }, [clearAllConversationsDoc, handleNewChat]);
+
   const handleSelectConversation = useCallback(
     async (conv: Conversation) => {
       try {
@@ -263,6 +283,8 @@ const QaziAppShell: React.FC = () => {
         activeConversationId={isPersistedConv ? activeConversationId : null}
         onSelectConversation={handleSelectConversation}
         onNewChat={handleNewChat}
+        onDeleteConversation={handleDeleteConversation}
+        onDeleteAllConversations={handleDeleteAllConversations}
         mobileOpen={mobileDrawerOpen}
         onCloseMobile={() => setMobileDrawerOpen(false)}
         theme={theme}
@@ -301,6 +323,16 @@ const QaziAppShell: React.FC = () => {
             >
               {voiceReplyOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
               <span>{voiceReplyOn ? 'Voice ON' : 'Voice OFF'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHistoryModalOpen(true)}
+              title="Chat History"
+              aria-label="Open Chat History"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <History className="w-4 h-4" />
             </button>
 
             <button
@@ -347,6 +379,7 @@ const QaziAppShell: React.FC = () => {
               onSetLiveVoiceOn={setLiveVoiceOn}
               onEnsureConversation={handleEnsureConversation}
               onNewChat={handleNewChat}
+              onOpenHistory={() => setHistoryModalOpen(true)}
               customTools={toolsState.customTools}
               onOpenCustomTool={handleOpenCustomTool}
             />
@@ -430,6 +463,16 @@ const QaziAppShell: React.FC = () => {
         onClose={() => setAdminModalOpen(false)}
         adminToken={adminToken}
         onAdminTokenChange={setAdminToken}
+      />
+
+      <ChatHistoryModal
+        isOpen={historyModalOpen}
+        onClose={() => setHistoryModalOpen(false)}
+        activeConversationId={isPersistedConv ? activeConversationId : null}
+        onSelectConversation={handleSelectConversation}
+        onNewChat={handleNewChat}
+        onDeleteConversation={handleDeleteConversation}
+        onDeleteAll={handleDeleteAllConversations}
       />
 
       <OfflineIndicator />

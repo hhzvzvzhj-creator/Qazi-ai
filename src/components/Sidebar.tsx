@@ -16,7 +16,7 @@ import {
   Moon,
 } from 'lucide-react';
 import type { Conversation, NavSection, ThemeMode } from '../types';
-import { useFirebase } from '../contexts/FirebaseContext';
+import { readConversationMessagesSync, useFirebase } from '../contexts/FirebaseContext';
 import { useAppConfig } from '../contexts/AppConfigContext';
 import { QaziLogo } from './QaziLogo';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -27,6 +27,8 @@ interface SidebarProps {
   activeConversationId: string | null;
   onSelectConversation: (conv: Conversation) => void;
   onNewChat: () => void;
+  onDeleteConversation?: (conversationId: string) => void;
+  onDeleteAllConversations?: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   theme: ThemeMode;
@@ -49,6 +51,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeConversationId,
   onSelectConversation,
   onNewChat,
+  onDeleteConversation,
+  onDeleteAllConversations,
   mobileOpen,
   onCloseMobile,
   theme,
@@ -59,12 +63,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     conversations,
     renameConversationDoc,
     deleteConversationDoc,
+    clearAllConversationsDoc,
   } = useFirebase();
   const { appConfig } = useAppConfig();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   const filteredConversations = conversations.filter((c) => {
     const q = searchQuery.trim().toLowerCase();
@@ -151,9 +157,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
         </div>
 
-        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 px-1.5 mb-2 flex items-center justify-between">
-          <span>Conversations</span>
-          <span className="tabular-nums">{filteredConversations.length}</span>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 px-1.5 mb-2 flex items-center justify-between gap-2">
+          <span>Conversations ({filteredConversations.length})</span>
+          {conversations.length > 0 && (
+            confirmDeleteAll ? (
+              <span className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onDeleteAllConversations) {
+                      onDeleteAllConversations();
+                    } else {
+                      void clearAllConversationsDoc();
+                    }
+                    setConfirmDeleteAll(false);
+                  }}
+                  className="text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline"
+                >
+                  Confirm
+                </button>
+                <span className="text-slate-400">/</span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteAll(false)}
+                  className="text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                >
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteAll(true)}
+                className="text-[11px] font-medium text-red-500 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+              >
+                Delete all
+              </button>
+            )
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
@@ -165,6 +206,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             filteredConversations.map((conv) => {
               const isActive = conv.id === activeConversationId && activeSection === 'chat';
               const isEditing = editingId === conv.id;
+              const msgs = readConversationMessagesSync(conv.id);
+              const firstUserMsg = msgs.find((m) => m.role === 'user');
+              const firstLine =
+                conv.title?.trim() ||
+                firstUserMsg?.voiceTranscript?.trim() ||
+                firstUserMsg?.content?.trim() ||
+                conv.lastMessagePreview ||
+                'Empty thread';
+              const dateMs = conv.updatedAtMs || conv.createdAtMs || firstUserMsg?.createdAtMs;
+              const dateText = dateMs
+                ? new Date(dateMs).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                : '';
               return (
                 <div
                   key={conv.id}
@@ -214,14 +267,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         className="flex-1 min-w-0 text-left"
                       >
-                        <p className={`text-xs font-medium truncate ${isActive ? 'text-blue-700 dark:text-blue-300' : 'text-slate-800 dark:text-slate-200'}`}>
-                          {conv.title}
+                        <p dir="auto" className={`text-xs font-medium truncate ${isActive ? 'text-blue-700 dark:text-blue-300' : 'text-slate-800 dark:text-slate-200'}`}>
+                          {firstLine}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {conv.lastMessagePreview || 'Empty thread'}
+                          {dateText ? `${dateText} · ` : ''}{conv.lastMessagePreview || 'Empty thread'}
                         </p>
                       </button>
-                      <div className="flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                      <div className="flex items-center shrink-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -230,18 +283,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }}
                           title="Rename chat"
                           aria-label="Rename chat"
-                          className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg"
+                          className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
                         >
                           <Pencil className="w-3 h-3" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteConversationDoc(conv.id)}
+                          onClick={() => {
+                            if (onDeleteConversation) {
+                              onDeleteConversation(conv.id);
+                            } else {
+                              void deleteConversationDoc(conv.id);
+                            }
+                          }}
                           title="Delete chat"
                           aria-label="Delete chat"
                           className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>

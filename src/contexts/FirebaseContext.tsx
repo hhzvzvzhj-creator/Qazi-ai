@@ -32,6 +32,7 @@ interface FirebaseContextValue {
   createConversationDoc: (conv: Omit<Conversation, 'createdAtMs' | 'updatedAtMs'>) => Promise<void>;
   renameConversationDoc: (conversationId: string, title: string) => Promise<void>;
   deleteConversationDoc: (conversationId: string) => Promise<void>;
+  clearAllConversationsDoc: () => Promise<void>;
   saveMessageDoc: (msg: Omit<ChatMessage, 'createdAtMs' | 'updatedAtMs'>, previewTitle?: string) => Promise<void>;
   updateMessageDoc: (conversationId: string, messageId: string, content: string) => Promise<void>;
   deleteMessageDoc: (conversationId: string, messageId: string) => Promise<void>;
@@ -208,6 +209,30 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  const clearAllConversationsDoc = useCallback(async () => {
+    try {
+      const existingConvs = readJsonStorage<Conversation[]>(CONVERSATIONS_KEY, []);
+      for (const conv of existingConvs) {
+        localStorage.removeItem(`${MESSAGES_PREFIX}${conv.id}`);
+      }
+      // Also sweep any orphaned message keys stored in localStorage
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(MESSAGES_PREFIX)) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        localStorage.removeItem(key);
+      }
+      localStorage.removeItem(CONVERSATIONS_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setConversations([]);
+  }, []);
+
   const saveMessageDoc = useCallback(
     async (msg: Omit<ChatMessage, 'createdAtMs' | 'updatedAtMs'>, previewTitle?: string) => {
       const now = Date.now();
@@ -322,6 +347,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         createConversationDoc,
         renameConversationDoc,
         deleteConversationDoc,
+        clearAllConversationsDoc,
         saveMessageDoc,
         updateMessageDoc,
         deleteMessageDoc,

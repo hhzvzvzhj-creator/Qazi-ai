@@ -24,6 +24,7 @@ import {
   Camera,
   Images,
   MessageSquarePlus,
+  History,
   Radio,
 } from 'lucide-react';
 import type { AppLanguage, ChatAttachment, ChatMessage, CustomToolConfig } from '../types';
@@ -53,6 +54,7 @@ interface ChatWorkspaceProps {
   onSetLiveVoiceOn: (on: boolean) => void;
   onEnsureConversation: (firstPrompt: string) => Promise<string>;
   onNewChat: () => void;
+  onOpenHistory?: () => void;
   customTools: CustomToolConfig[];
   onOpenCustomTool: (toolId: string) => void;
 }
@@ -184,6 +186,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   onSetLiveVoiceOn,
   onEnsureConversation,
   onNewChat,
+  onOpenHistory,
   customTools,
   onOpenCustomTool,
 }) => {
@@ -2038,6 +2041,19 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             <Globe className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Web Search</span>
           </button>
+
+          {onOpenHistory && (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              title="Open chat history"
+              aria-label="Chat History"
+              className="hidden lg:inline-flex h-8 px-2.5 rounded-xl text-xs font-medium items-center gap-1.5 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>History</span>
+            </button>
+          )}
 
           <button
             type="button"
