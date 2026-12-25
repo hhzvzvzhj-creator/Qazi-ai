@@ -62,7 +62,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Install QAZI AI App"
+          aria-label="Install KAZI AI App"
         >
           <div className="w-full max-w-sm rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B101B] p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
@@ -71,7 +71,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   <Smartphone className="w-4 h-4" />
                 </div>
                 <h3 className="text-base font-bold text-slate-950 dark:text-white">
-                  Install QAZI AI App
+                  Install KAZI AI App
                 </h3>
               </div>
               <button
@@ -86,7 +86,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
             {isIOS ? (
               <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                <p>Install QAZI AI on your iPhone or iPad directly from Safari:</p>
+                <p>Install KAZI AI on your iPhone or iPad directly from Safari:</p>
                 <ol className="list-decimal ps-4 space-y-1.5">
                   <li className="flex items-center gap-1.5">
                     <span>Tap the</span>
@@ -97,7 +97,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     Scroll down and tap <strong>Add to Home Screen</strong>.
                   </li>
                   <li>
-                    Tap <strong>Add</strong> to launch QAZI AI like a native app.
+                    Tap <strong>Add</strong> to launch KAZI AI like a native app.
                   </li>
                 </ol>
               </div>
